@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="academics.css">
 <link rel="stylesheet" href="auth.css">
+<script type="application/json" id="elan-session">null</script>
   <script defer src="translations.js">
 </script>
   <script defer src="academic-data.js"></script>
@@ -18,7 +19,7 @@
   <script defer src="masters-catalog.js"></script>
   <script defer src="shared.js">
 </script>
-  <script defer src="auth.js"></script>
+  <script defer src="auth.js?v=11"></script>
   <script defer src="academics.js"></script>
   <script defer src="year-one-gpa.js">
 </script>
@@ -53,7 +54,7 @@
 <main id="auth-view" class="auth-view" tabindex="-1" aria-labelledby="auth-title">
   <div class="auth-ribbons" aria-hidden="true"></div>
   <article class="auth-card">
-    <div class="auth-emblem" aria-hidden="true"><img class="elan-mark" src="icon-192.png" width="192" height="192" alt=""></div>
+    <div class="auth-emblem" id="auth-emblem" aria-hidden="true" hidden><img class="elan-mark" src="icon-192.png" width="192" height="192" alt=""></div>
     <h1 id="auth-title" data-t="224" tabindex="-1">Մուտք</h1>
     <p id="auth-intro" class="auth-intro" data-t="225">Մուտք գործիր քո ուսանողական էջը։</p>
 
@@ -79,7 +80,7 @@
 
     <form id="auth-register" class="auth-form" method="post" novalidate aria-labelledby="auth-title" hidden>
       <label for="register-email" data-t="226">Էլ․ հասցե</label>
-      <input id="register-email" type="email" name="username" autocomplete="username" maxlength="254" required>
+      <input id="register-email" type="email" name="username" autocomplete="username" maxlength="254" placeholder="name@example.com" required>
       <label for="register-password" data-t="227">Գաղտնաբառ</label>
       <input id="register-password" type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="register-password-help" required>
       <p id="register-password-help" class="auth-hint" data-t="232">Առնվազն 8 նիշ։</p>
@@ -127,6 +128,28 @@
 
     <p id="auth-status" class="auth-feedback" role="status" hidden></p>
   </article>
+</main>
+
+<main id="admin-workspace" class="admin-workspace" tabindex="-1" aria-labelledby="admin-title" hidden>
+  <section class="panel">
+    <h1 id="admin-title" data-t="267">Ուսանողների հաշիվներ</h1>
+    <p id="admin-status" class="muted" role="status"></p>
+    <div class="admin-table" id="admin-table" hidden>
+      <table>
+        <thead><tr>
+          <th scope="col" data-t="226">Էլ․ հասցե</th>
+          <th scope="col" data-t="131">Ֆակուլտետ</th>
+          <th scope="col" data-t="97">Կուրս</th>
+          <th scope="col" data-t="269">Գրանցման ամսաթիվ</th>
+        </tr></thead>
+        <tbody id="admin-students"></tbody>
+      </table>
+    </div>
+    <div class="actions admin-actions" id="admin-actions" hidden>
+      <button type="button" class="secondary" id="admin-prev" data-t="270">Նախորդ</button>
+      <button type="button" class="secondary" id="admin-next" data-t="271">Հաջորդ</button>
+    </div>
+  </section>
 </main>
 
 <div id="student-workspace" hidden>

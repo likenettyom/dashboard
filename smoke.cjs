@@ -6,7 +6,7 @@ const { runInNewContext } = require('node:vm');
 const directory = join(__dirname, '..');
 const read = relative => readFileSync(join(directory, relative), 'utf8');
 const html = read('index.html');
-const scriptPaths = [...html.matchAll(/<script defer src="(?:\.\/)?([^\"]+)"/g)].map(match => match[1]);
+const scriptPaths = [...html.matchAll(/<script defer src="(?:\.\/)?([^\"]+)"/g)].map(match => match[1].split('?')[0]);
 assert.ok(scriptPaths.includes('weighted-gpa-core.js'));
 assert.ok(scriptPaths.includes('multi-year-gpa.js'));
 assert.ok(scriptPaths.includes('page-navigation.js'));

@@ -1,55 +1,84 @@
 (() => {
-  const accountsKey = 'elan-accounts-v1';
-  const sessionKey = 'elan-session-v1';
   const views = {
     login: {title: 224, intro: 225},
     register: {title: 230, intro: 231},
     reset: {title: 235, intro: 236},
     recovery: {title: 243, intro: 246},
   };
-  const authView = $('auth-view');
-  const workspace = $('student-workspace');
+  const errors = {credentials: 248, form: 277, password: 258, duplicate: 275, recovery: 255, rate: 272};
+  const account = JSON.parse($('elan-session').textContent)?.account || null;
+  const isStudent = account?.role === 'student';
+  const isAdmin = account?.role === 'admin';
   const passwordToggle = document.querySelector('[data-password-toggle]');
+  const legacyLinksKey = 'elan-grade-links-v1';
   let view = 'login';
   let error = 0;
   let status = 0;
   let busy = false;
   let passwordVisible = false;
+  let adminStudents = [];
+  let adminOffset = 0;
+  let adminHasMore = false;
+  let adminLoading = true;
+  let adminError = false;
 
-  function readAccounts() {
-    return JSON.parse(localStorage.getItem(accountsKey)) || {accounts: [], legacyOwner: ''};
+  function legacyLinks() {
+    try { return JSON.parse(localStorage.getItem(legacyLinksKey)) || {}; }
+    catch { return {}; }
   }
 
-  function signedInAccount() {
+  async function retainLegacyGrades(accountId, email, password) {
     try {
-      const session = JSON.parse(sessionStorage.getItem(sessionKey));
-      if (!session) return null;
-      const {accounts, legacyOwner} = readAccounts();
-      const account = accounts.find(item => item.id === session.id && item.version === session.version);
-      if (!account) return null;
-      return {id: account.id, ownsLegacyGrades: account.id === legacyOwner, academicProfile: account.academicProfile};
-    } catch {
-      return null;
-    }
+      const links = legacyLinks();
+      if (Object.hasOwn(links, accountId)) return;
+      const database = JSON.parse(localStorage.getItem('elan-accounts-v1'));
+      const old = database?.accounts.find(item => item.email === email);
+      if (!old) return;
+      const encoder = new TextEncoder();
+      const passwordKey = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+      const hash = await crypto.subtle.deriveBits({
+        name: 'PBKDF2', hash: 'SHA-256', salt: encoder.encode(old.password.salt), iterations: 600000,
+      }, passwordKey, 256);
+      const hex = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+      if (hex !== old.password.digest) return;
+      links[accountId] = old.id === database.legacyOwner ? '' : old.id;
+      localStorage.setItem(legacyLinksKey, JSON.stringify(links));
+    } catch { /* Previous browser grades remain in their existing storage. */ }
   }
 
-  const account = signedInAccount();
-  globalThis.studentAcademicProfile = account?.academicProfile;
-  studentStorageId = account ? (account.ownsLegacyGrades ? '' : account.id) : 'signed-out';
-  document.body.dataset.authenticated = String(Boolean(account));
-  authView.hidden = Boolean(account);
-  workspace.hidden = !account;
-  $('skip-link').href = account ? '#main-content' : '#auth-view';
-  document.querySelectorAll('[data-workspace-control]').forEach(control => { control.hidden = !account; });
+  globalThis.studentAcademicProfile = isStudent ? account.academicProfile : null;
+  studentStorageId = isStudent ? (legacyLinks()[account.id] ?? account.id) : 'signed-out';
+  document.body.dataset.authenticated = String(isStudent);
+  $('auth-view').hidden = Boolean(account);
+  $('student-workspace').hidden = !isStudent;
+  $('admin-workspace').hidden = !isAdmin;
+  $('skip-link').href = isStudent ? '#main-content' : isAdmin ? '#admin-workspace' : '#auth-view';
+  document.querySelectorAll('[data-workspace-control]').forEach(control => { control.hidden = !isStudent; });
+  $('sign-out').hidden = !account;
 
-  $('sign-out').addEventListener('click', () => {
-    sessionStorage.removeItem(sessionKey);
-    if (location.hash) history.replaceState(null, '', location.href.split('#')[0]);
-    location.reload();
-  });
+  async function request(path, data) {
+    const options = {cache: 'no-store', credentials: 'same-origin'};
+    if (data !== undefined) {
+      options.method = 'POST';
+      options.headers = {'Content-Type': 'application/json'};
+      options.body = JSON.stringify(data);
+    }
+    const response = await fetch(new URL('api/' + path, document.baseURI), options);
+    const result = await response.json();
+    return {ok: response.ok, ...result};
+  }
 
-  window.addEventListener('storage', event => {
-    if (account && (event.key === accountsKey || event.key === null) && !signedInAccount()) location.reload();
+  $('sign-out').addEventListener('click', async () => {
+    const button = $('sign-out');
+    button.disabled = true;
+    try {
+      if (!(await request('logout', {})).ok) throw new Error();
+      if (location.hash) history.replaceState(null, '', location.href.split('#')[0]);
+      location.reload();
+    } catch {
+      button.disabled = false;
+      window.alert(t(273));
+    }
   });
 
   function updateFeedback() {
@@ -74,9 +103,50 @@
     select.value = value;
   }
 
+  function renderAdmin() {
+    document.title = t(267) + ' | Élan 20';
+    $('admin-status').textContent = adminLoading ? t(261) : adminError ? t(274) : adminStudents.length ? '' : t(268);
+    $('admin-table').hidden = !adminStudents.length;
+    $('admin-students').replaceChildren(...adminStudents.map(student => {
+      const faculty = gradebookFacultyCatalog.find(item => item.id === student.facultyId);
+      const row = document.createElement('tr');
+      row.append(...[
+        student.email,
+        faculty?.names[lang] ?? student.facultyId,
+        t(97 + student.year),
+        new Date(student.createdAt).toLocaleDateString(locales[lang]),
+      ].map(value => node('td', value)));
+      return row;
+    }));
+    $('admin-actions').hidden = !adminHasMore && adminOffset === 0;
+    $('admin-prev').disabled = adminLoading || adminOffset === 0;
+    $('admin-next').disabled = adminLoading || !adminHasMore;
+  }
+
+  async function loadAdmin(offset) {
+    adminLoading = true;
+    adminError = false;
+    renderAdmin();
+    try {
+      const result = await request('admin/students?offset=' + offset);
+      if (result.error === 'credentials' || result.error === 'forbidden') return location.reload();
+      if (!result.ok) throw new Error();
+      adminStudents = result.students;
+      adminHasMore = result.hasMore;
+      adminOffset = offset;
+    } catch {
+      adminError = true;
+    } finally {
+      adminLoading = false;
+      renderAdmin();
+    }
+  }
+
   function renderAuth() {
+    if (isAdmin) return renderAdmin();
     if (account) return;
     for (const name of Object.keys(views)) $('auth-' + name).hidden = name !== view;
+    $('auth-emblem').hidden = view === 'login';
     for (const [id, key] of [['auth-title', 'title'], ['auth-intro', 'intro']]) {
       const element = $(id);
       element.dataset.t = views[view][key];
@@ -93,7 +163,7 @@
     updateFeedback();
   }
 
-  function showView(next, {email, code = '', message = 0} = {}) {
+  function showView(next, {email, code = ''} = {}) {
     const previous = $('auth-' + view);
     const username = email ?? previous.elements?.namedItem('username')?.value ?? $('login-email').value;
     if (view === 'recovery') $('recovery-code').value = '';
@@ -101,7 +171,7 @@
     passwordVisible = false;
     view = next;
     error = 0;
-    status = message;
+    status = 0;
     if (next === 'recovery') {
       $('recovery-code').value = code;
       $('login-email').value = username;
@@ -117,9 +187,9 @@
   });
 
   $('brand-home').addEventListener('click', event => {
-    if (account) return;
+    if (isStudent) return;
     event.preventDefault();
-    if (!busy && view !== 'recovery' && view !== 'login') showView('login');
+    if (!account && !busy && view !== 'recovery' && view !== 'login') showView('login');
   });
 
   passwordToggle.addEventListener('click', () => {
@@ -142,43 +212,6 @@
     updateFeedback();
   });
 
-  const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
-
-  const randomId = () => hex(crypto.getRandomValues(new Uint8Array(16)));
-
-  async function hashSecret(secret, salt) {
-    const encoder = new TextEncoder();
-    const key = await crypto.subtle.importKey('raw', encoder.encode(secret), 'PBKDF2', false, ['deriveBits']);
-    const digest = await crypto.subtle.deriveBits({
-      name: 'PBKDF2', hash: 'SHA-256', salt: encoder.encode(salt), iterations: 600000,
-    }, key, 256);
-    return hex(new Uint8Array(digest));
-  }
-
-  async function storeSecret(secret) {
-    const salt = randomId();
-    return {salt, digest: await hashSecret(secret, salt)};
-  }
-
-  async function makeCredentials(password) {
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    const code = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => alphabet[byte & 31]).join('');
-    const [passwordHash, recoveryHash] = await Promise.all([storeSecret(password), storeSecret(code)]);
-    return {
-      code: code.match(/.{4}/g).join('-'),
-      credentials: {password: passwordHash, recovery: recoveryHash, version: randomId()},
-    };
-  }
-
-  // Serialize account updates across tabs where Web Locks are available.
-  function updateAccounts(action) {
-    return navigator.locks ? navigator.locks.request(accountsKey, action) : action();
-  }
-
-  function saveAccounts(database) {
-    localStorage.setItem(accountsKey, JSON.stringify(database));
-  }
-
   function showError(code, field = $('auth-error')) {
     error = code;
     updateFeedback();
@@ -189,8 +222,7 @@
     const invalid = form.querySelector('input:invalid, select:invalid');
     if (!invalid) return true;
     const validity = invalid.validity;
-    const code = validity.valueMissing ? 256 : validity.typeMismatch ? 257 : 258;
-    showError(code, invalid);
+    showError(validity.valueMissing ? 256 : validity.typeMismatch ? 257 : 258, invalid);
     return false;
   }
 
@@ -198,52 +230,21 @@
     const fields = new FormData(form);
     const email = fields.get('username').trim().toLowerCase();
     const password = fields.get('password');
-    if (!globalThis.crypto?.subtle) return showError(259);
-    if (view !== 'login' && password.length < 8) return showError(258, form.elements.namedItem('password'));
-    if (view !== 'login' && fields.get('confirm') !== password) return showError(247);
+    const updating = view === 'register' || view === 'reset';
+    if (updating && password.length < 8) return showError(258, form.elements.namedItem('password'));
+    if (updating && fields.get('confirm') !== password) return showError(247);
 
-    const stored = readAccounts().accounts.find(item => item.email === email);
-    if (view === 'login') {
-      if (!stored) return showError(260);
-      if (await hashSecret(password, stored.password.salt) !== stored.password.digest) return showError(248);
-      await updateAccounts(() => {
-        if (!readAccounts().accounts.some(item => item.id === stored.id && item.version === stored.version)) {
-          return showError(248);
-        }
-        sessionStorage.setItem(sessionKey, JSON.stringify({id: stored.id, version: stored.version}));
-        location.reload();
-      });
-      return;
+    const data = {email, password};
+    if (view === 'register') {
+      data.facultyId = fields.get('faculty');
+      data.year = Number(fields.get('year'));
     }
-
-    const registering = view === 'register';
-    if (registering && stored) return showError(254);
-
-    const facultyId = fields.get('faculty');
-    const year = Number(fields.get('year'));
-    if (registering) {
-      if (!gradebookFacultyCatalog.some(faculty => faculty.id === facultyId)) return showError(256, $('register-faculty'));
-      if (!gradebookAcademicYears.includes(year)) return showError(256, $('register-year'));
-    } else {
-      const code = fields.get('recovery').replace(/[\s-]/g, '').toUpperCase();
-      if (!stored || await hashSecret(code, stored.recovery.salt) !== stored.recovery.digest) return showError(255);
-    }
-    const {code, credentials} = await makeCredentials(password);
-    await updateAccounts(() => {
-      const database = readAccounts();
-      const matching = database.accounts.find(item => item.email === email);
-      if (registering) {
-        if (matching) return showError(254);
-        const id = randomId();
-        database.accounts.push({id, email, academicProfile: {facultyId, year}, ...credentials});
-        if (!database.legacyOwner) database.legacyOwner = id;
-      } else {
-        if (!matching || matching.version !== stored.version) return showError(255);
-        Object.assign(matching, credentials);
-      }
-      saveAccounts(database);
-      showView('recovery', {email, code});
-    });
+    if (view === 'reset') data.recovery = fields.get('recovery');
+    const result = await request(view, data);
+    if (!result.ok) return showError(errors[result.error] || 274);
+    if (updating) return showView('recovery', {email, code: result.recoveryCode});
+    if (result.account.role === 'student') await retainLegacyGrades(result.account.id, email, password);
+    location.reload();
   }
 
   for (const name of ['login', 'register', 'reset']) {
@@ -265,7 +266,7 @@
       try {
         await authenticate(form);
       } catch {
-        showError(249);
+        showError(273);
       } finally {
         label.dataset.t = labelKey;
         label.textContent = t(labelKey);
@@ -277,6 +278,10 @@
   }
 
   $('auth-error').tabIndex = -1;
-
   document.addEventListener('elan:render', renderAuth);
+  if (isAdmin) {
+    $('admin-prev').onclick = () => loadAdmin(Math.max(0, adminOffset - 50));
+    $('admin-next').onclick = () => loadAdmin(adminOffset + 50);
+    loadAdmin(0);
+  }
 })();

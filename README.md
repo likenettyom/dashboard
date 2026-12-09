@@ -6,11 +6,25 @@
 
 ## Open the app
 
-1. Extract the ZIP and open `index.html`. Keep the HTML, CSS, JavaScript and icon files together. The calculator runs locally in a browser without a build step. It opens to the login screen. Choose **Create an account**, enter your email, make a password of at least eight characters, and choose your faculty and academic year. Save the recovery code, then log in. Your choices are the initial defaults for the gradebook and exam planner.
+1. Extract the ZIP. With Node.js 24 or later, run `npm start` from the extracted folder and open `http://localhost:3000/`. Choose **Create an account**, enter your email, make a password of at least eight characters, and choose your faculty and academic year. Save the recovery code, then log in. Your choices are the initial defaults for the gradebook and exam planner.
 2. Open **Gradebook** and choose a faculty, level and semester. The catalogue shows all subjects automatically in block cards. Where a plan lists only semester groups, the workbook uses those groups. Enter your final grades directly and fill in only the electives you take.
 3. In Informatics Year 1, the **Final grades** view follows the supplied workbook. A1 and A2 each show their own four blocks. Use **By assessment** for component-level grades. In the catalogue workbooks, a final mark entered in the workbook takes precedence while the separate assessment marks remain saved.
 
-Accounts and grades are stored in the browser for the current site. The first account in an existing installation keeps that browser’s previously saved grades. Other accounts start with a separate gradebook and planner. **Forgot your password?** uses the saved recovery code and issues a replacement code after the reset. There is no reset email or synchronization between browsers. Browser storage removal clears these local accounts and grades.
+Student accounts are stored in the server’s SQLite database. The same account works across browsers. Grades and exam plans are stored per account in each browser. The sign-in address identifies the account and email verification is not enabled. **Forgot your password?** uses the recovery code shown at registration, issues a replacement code and signs out other sessions. There is no reset email.
+
+## Administrator and hosting
+
+Create the initial administrator from the server terminal. Replace the example address with yours and enter a password of at least 12 characters when prompted.
+
+```sh
+npm run create-admin -- admin@example.com
+```
+
+Sign in on the main login screen with the administrator account to open the admin panel. The administrator can view the student account list, faculty, year and registration date. Public registration creates student accounts. The database stores salted password hashes and digests of recovery codes and session tokens.
+
+Deploy the app as a Node.js 24+ service with the start command `npm start`. Set `NODE_ENV=production` and `ELAN_PUBLIC_ORIGIN` to the exact public HTTPS origin. Mount a persistent volume and set `ELAN_DB` to a SQLite file path on that volume, for example `/var/data/elan.sqlite`. Set the same `ELAN_DB` when running the administrator command. Use one running service instance for the SQLite file. The host can supply `PORT`. For non-interactive admin initialization, pass `ELAN_ADMIN_PASSWORD` through the host’s secret manager for the command. Keep the database and its backups out of GitHub.
+
+GitHub Pages can store and publish static files. Use the Node service address for this database-backed version. An existing browser-only account must register on the server. When the browser origin is the same, signing in with the previous email and password also reconnects that browser's earlier grades. Moving between origins leaves each browser’s earlier data at its original address.
 
 Enter a whole or half-point grade from 0 to 20. A blank mark stays pending and 0 counts as a grade. Use the source coefficients where the app identifies a match. Where component weights are unavailable, enter the published final subject grade or add your own component weights. A final-grade entry at 100% represents the complete subject result. Manually selected weights use 5% increments. Source weights retain their original precision.
 
@@ -52,6 +66,6 @@ Proposed split for the team to confirm. Replace pending entries with the actual 
 - During the swap, try the assigned team's app and open at least three genuine issues. Record their links, the fixes and the retest results.
 - In the seven-minute demo, show the app and let each team member explain their feature. Include the team's swap findings.
 
-On a published HTTPS site, open the app in Chrome on Android or Safari on iPhone and add it to the home screen. The calculator can be used offline after the first successful online load and cache setup.
+On a published HTTPS site, open the app in Chrome on Android or Safari on iPhone and add it to the home screen. The app caches its public shell after the first successful online load. Opening an authenticated workspace requires a connection to the server.
 
 See [TESTING.md](TESTING.md) and [AI_USAGE.md](AI_USAGE.md). Élan 20 is an independent student project.

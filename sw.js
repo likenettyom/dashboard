@@ -1,14 +1,14 @@
 const root = new URL(self.registration.scope);
 const index = new URL('index.html', root);
 const prefix = 'ufar-mobile:' + root.href + ':';
-const cacheName = prefix + 'accounts-20261209-v9';
-const assets = ['index.html', 'app.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'style.css', 'academics.css', 'auth.css', 'academic-data.js', 'academics.js', 'verified-weights.js', 'masters-catalog.js', 'translations.js', 'page-navigation.js', 'curriculum.js', 'shared.js', 'auth.js', 'year-one-gpa.js', 'weighted-gpa-core.js', 'catalog-workbook.js', 'multi-year-gpa.js', 'course-planner.js', 'numeric-input.js', 'app.js', 'offline.js']
+const cacheName = prefix + 'server-auth-20261209-v11';
+const assets = ['index.html', 'app.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'style.css', 'academics.css', 'auth.css', 'academic-data.js', 'academics.js', 'verified-weights.js', 'masters-catalog.js', 'translations.js', 'page-navigation.js', 'curriculum.js', 'shared.js', 'auth.js?v=11', 'year-one-gpa.js', 'weighted-gpa-core.js', 'catalog-workbook.js', 'multi-year-gpa.js', 'course-planner.js', 'numeric-input.js', 'app.js', 'offline.js']
   .map(path => new URL(path, root).href);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
-    await cache.addAll(assets.map(url => new Request(url, {cache: 'reload'})));
+    await cache.addAll(assets.map(url => new Request(url, {cache: 'reload', credentials: 'omit'})));
     await self.skipWaiting();
   })());
 });

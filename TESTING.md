@@ -2,18 +2,17 @@
 
 ## Automated checks
 
-From the project folder, run the existing test suite and the simulated startup check with Node.js 20 or later. The web app itself has no Node.js dependency.
+From the project folder, run the test suite with Node.js 24 or later. The authentication service uses built-in Node.js modules and SQLite.
 
 ```text
-node --test tests/*.test.cjs
-node tests/smoke.cjs
+npm test
 ```
 
 The suite exercises grade calculations, catalogue data, gradebook state, navigation, package paths and offline caching. Record results against the exact build tested. Use the checks below for browser behavior, source-dependent coverage and the team submission.
 
 ## Manual checks for the team
 
-Repeat applicable rows with the extracted `index.html` and the GitHub Pages build. Record the tester, date, device/browser and actual result. Link any related issue or PR.
+Repeat applicable rows with the local server and the HTTPS deployment. Record the tester, date, device/browser and actual result. Link any related issue or PR.
 
 | Check | Expected result | Team result |
 | --- | --- | --- |
@@ -26,7 +25,7 @@ Repeat applicable rows with the extracted `index.html` and the GitHub Pages buil
 | Weights by source | Compare a matching course against its supplied coefficient sheet. For a course whose component weights are unavailable, check that the final-grade entry accepts a completed subject result and allows manual breakdown. | Pending |
 | Persistence | Reload after entering grades and switch faculties and semesters. Prior entries stay scoped to their original programme and level. Check that legacy percentages convert to equivalent /20 grades. | Pending |
 | Timetable and folder import | Open Academic desk in the public build. Select an extracted Moodle folder, find a known week and open its PDF. Check the group, time and room in the document. Changing the week leaves grades and credits unchanged. | Pending |
-| Layout, install and offline | Check mobile width, keyboard focus, all four languages and both themes. Open the published page, allow its cache to load, then reopen it offline and calculate a grade. | Pending |
+| Layout, install and offline | Check mobile width, keyboard focus, all four languages and both themes. Open the deployed page, allow its cache to load, then reopen it offline and verify that the sign-in shell appears without account data. | Pending |
 | GitHub and team checks | Verify the workflow on `main`, the deployed URL, and real reviewed PRs. Record swap issues, fixes and retests. | Pending |
 
 ## Source limitations

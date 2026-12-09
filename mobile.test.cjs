@@ -22,7 +22,7 @@ test('mobile package supports installation under a repository path', () => {
   assert.doesNotMatch(html, /<script>/);
   const scriptPaths = [...html.matchAll(/<script defer src="(?:\.\/)?([^"]+)"/g)];
   assert.ok(scriptPaths.length > 10);
-  for (const [, path] of scriptPaths) assert.ok(file(path).length);
+  for (const [, path] of scriptPaths) assert.ok(file(path.split('?')[0]).length);
   for (const {src, sizes} of [...manifest.icons, {src:'apple-touch-icon.png', sizes:'180x180'}]) {
     const png = file(src);
     assert.equal(png.subarray(12, 16).toString(), 'IHDR');
@@ -53,7 +53,7 @@ test('worker precaches assets, opens offline, and leaves other sites alone', asy
         addAll: async requests => {
           for (const {url} of requests) {
             assert.ok(url.startsWith(deployment));
-            store.set(url, new Response(file(url.slice(deployment.length))));
+            store.set(url, new Response(file(url.slice(deployment.length).split('?')[0])));
           }
         },
         match: async url => store.get(url)?.clone(),

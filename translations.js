@@ -233,3 +233,17 @@ Object.assign(strings, {
   262: ['Choose a faculty', 'Ընտրիր ֆակուլտետը', 'Выберите факультет', 'Choisissez une faculté'],
   263: ['Choose an academic year', 'Ընտրիր կուրսը', 'Выберите курс', 'Choisissez une année d’études'],
 });
+
+Object.assign(strings, {
+  267: ['Student accounts', 'Ուսանողների հաշիվներ', 'Аккаунты студентов', 'Comptes étudiants'],
+  268: ['No student accounts yet.', 'Ուսանողների հաշիվներ դեռ չկան։', 'Студенческих аккаунтов пока нет.', 'Aucun compte étudiant pour le moment.'],
+  269: ['Registered', 'Գրանցման ամսաթիվ', 'Дата регистрации', 'Date d’inscription'],
+  270: ['Previous', 'Նախորդ', 'Назад', 'Précédent'],
+  271: ['Next', 'Հաջորդ', 'Далее', 'Suivant'],
+  272: ['Too many attempts. Try again later.', 'Չափազանց շատ փորձեր։ Փորձիր ավելի ուշ։', 'Слишком много попыток. Повторите позже.', 'Trop de tentatives. Réessayez plus tard.'],
+  273: ['Could not reach the Élan server. Open the server-hosted site and try again.', 'Չհաջողվեց կապվել Élan-ի սերվերի հետ։ Բացիր սերվերում տեղադրված կայքը և նորից փորձիր։', 'Не удалось связаться с сервером Élan. Откройте сайт на сервере и повторите попытку.', 'Impossible de joindre le serveur Élan. Ouvrez le site hébergé sur le serveur et réessayez.'],
+  274: ['Could not complete the request. Try again.', 'Չհաջողվեց կատարել գործողությունը։ Կրկին փորձիր։', 'Не удалось выполнить запрос. Повторите попытку.', 'La demande a échoué. Réessayez.'],
+  275: ['This email is already registered.', 'Այս էլ․ հասցեն արդեն գրանցված է։', 'Эта почта уже зарегистрирована.', 'Cette adresse e-mail est déjà inscrite.'],
+  276: ['Your session has expired. Sign in again.', 'Մուտքի ժամկետը լրացել է։ Նորից մուտք գործիր։', 'Сессия истекла. Войдите снова.', 'Votre session a expiré. Reconnectez-vous.'],
+  277: ['Enter a valid email address and check the remaining fields.', 'Գրիր վավեր էլ․ հասցե և ստուգիր մյուս դաշտերը։', 'Введите действительный адрес почты и проверьте остальные поля.', 'Saisissez une adresse e-mail valide et vérifiez les autres champs.'],
+});
