@@ -16,28 +16,13 @@ body[data-authenticated="true"] .controls {
 }
 
 .elan-mark {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  align-items: end;
+  display: block;
   width: 44px;
   height: 44px;
-  padding: 10px 11px 11px;
-  gap: 3px;
   flex: none;
   border-radius: 13px;
-  background: linear-gradient(145deg, #377bfa 1%, #1645a3 76%);
-  box-shadow: inset 0 1px 0 #fff5, 0 5px 11px #1c4eaa30;
+  box-shadow: 0 5px 11px #1c4eaa30;
 }
-
-.elan-mark > span {
-  height: 45%;
-  background: #eaf4ff;
-  border-radius: 2px;
-  transform: skewX(-12deg);
-}
-
-.elan-mark > span:nth-child(2) { height: 70%; background: #bcd5ff; }
-.elan-mark > span:nth-child(3) { height: 100%; background: #ff9eaf; }
 
 .auth-view {
   position: relative;
@@ -73,16 +58,16 @@ body[data-authenticated="true"] .controls {
 
 .auth-ribbons::before {
   background: repeating-linear-gradient(123deg,
-    transparent 0 43px, #5488e438 43px 44px, #b0cafa32 44px 63px,
-    #7ca8f058 63px 65px, transparent 65px 87px, #6896e641 87px 88px, transparent 88px 162px);
+    transparent 0 43px, #2865ef73 43px 44px, #558aff49 44px 63px,
+    #2765f58f 63px 65px, transparent 65px 87px, #457cff64 87px 88px, transparent 88px 162px);
   mask-image: linear-gradient(157deg, transparent 23%, #000 39%, #000 54%, transparent 70%);
   transform: translateX(-6%) translateY(-2%);
 }
 
 .auth-ribbons::after {
   background: repeating-linear-gradient(123deg,
-    transparent 0 70px, #e561853d 70px 71px, #f7b2c735 71px 91px,
-    #e4779955 91px 93px, transparent 93px 111px, #e786a53f 111px 112px, transparent 112px 180px);
+    transparent 0 70px, #e929587d 70px 71px, #f83d7146 71px 91px,
+    #da1e528f 91px 93px, transparent 93px 111px, #ee37656c 111px 112px, transparent 112px 180px);
   mask-image: linear-gradient(157deg, transparent 35%, #000 52%, #000 68%, transparent 82%);
   transform: translateX(6%) translateY(2%);
 }
@@ -109,8 +94,6 @@ body[data-authenticated="true"] .controls {
 .auth-emblem .elan-mark {
   width: 50px;
   height: 50px;
-  padding: 12px;
-  gap: 4px;
   border-radius: 14px;
 }
 
@@ -296,7 +279,7 @@ body[data-authenticated="true"] .controls {
 @media (max-width: 510px) {
   body[data-authenticated="false"] > header { padding-block: 13px; }
   .auth-view { min-height: calc(100svh - 70px); padding: 19px 20px 28px; }
-  .elan-mark { width: 38px; height: 38px; padding: 9px; border-radius: 11px; }
+  .elan-mark { width: 38px; height: 38px; border-radius: 11px; }
 }
 
 @media (max-width: 420px) {

@@ -1,7 +1,7 @@
 const root = new URL(self.registration.scope);
 const index = new URL('index.html', root);
 const prefix = 'ufar-mobile:' + root.href + ':';
-const cacheName = prefix + 'accounts-20261209-v8';
+const cacheName = prefix + 'accounts-20261209-v9';
 const assets = ['index.html', 'app.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'style.css', 'academics.css', 'auth.css', 'academic-data.js', 'academics.js', 'verified-weights.js', 'masters-catalog.js', 'translations.js', 'page-navigation.js', 'curriculum.js', 'shared.js', 'auth.js', 'year-one-gpa.js', 'weighted-gpa-core.js', 'catalog-workbook.js', 'multi-year-gpa.js', 'course-planner.js', 'numeric-input.js', 'app.js', 'offline.js']
   .map(path => new URL(path, root).href);
 
