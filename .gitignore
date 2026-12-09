@@ -1,9 +1,0 @@
-moodle-files/
-Moodle/
-.env
-.env.*
-
-server/data/
-*.sqlite
-*.sqlite-shm
-*.sqlite-wal
